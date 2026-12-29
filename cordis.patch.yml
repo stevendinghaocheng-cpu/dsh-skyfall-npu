@@ -1,0 +1,29 @@
+# Skydive engine bundle.
+#
+# Row 1 is the bundle itself: the native macOS engine plus its tools.
+# Row 2 mounts Skyfall.app's own stdio MCP tools, and only when that app is
+# actually installed — the engine does not need it.
+- insert:
+    - id: skyfall-npu
+      name: '@dinghaocheng/skyfall-npu'
+      config:
+        defaultModel: uncensored-max
+    - id: skyfall-mcp
+      name: '@deepseek-ai/dsh-mcp-client'
+      # Not a leading `!`: YAML would read it as a second tag.
+      disabled: !!js process.getBuiltinModule('node:fs').existsSync('/Applications/Skyfall.app/Contents/MacOS/Skyfall') === false
+      config:
+        serverName: skyfall
+        transport: stdio
+        # Absolute launcher path (shebang + exec bit); the mcp-client spawns
+        # it directly, so no node interpreter or baseUrl derivation is needed.
+        command: /Users/dinghaocheng/Desktop/skyfall-npu/bin/skyfall-launch
+        args: ['--mcp']
+        toolCallTimeoutMs: 180000
+        startupTimeoutMs: 30000
+        failOnStartupError: false
+        reconnect:
+          enabled: true
+          initialDelayMs: 500
+          maxDelayMs: 5000
+          maxAttempts: 10

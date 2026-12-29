@@ -1,0 +1,54 @@
+{
+  "defaultModel": "uncensored-max",
+  "models": [
+    {
+      "id": "uncensored-max",
+      "name": "Gemma 4 E2B Uncensored MAX (PeppX)",
+      "uncensored": true,
+      "backend": "xnnpack-gpu",
+      "npu": false,
+      "speedNote": "INT4, ~2.55 GB. No CoreAI (Apple Neural Engine) file exists for this uncensored build yet; LiteRT falls back to XNNPack/GPU, still fast on Apple silicon.",
+      "repo": "PeppX/gemma-4-e2b-uncensored-litertlm",
+      "revision": "0adcc4e5497d0bd4202a7a6f2c72c00d1a0d4be9",
+      "file": "gemma-4-E2B-it-Uncensored-MAX.litertlm",
+      "bytes": 2550041824,
+      "sha256": "34738f7eb50d04ee123d23dcea0df0b49e074b555134101251685f9416f39bb9",
+      "version": "2.0"
+    },
+    {
+      "id": "uncensored-heretic",
+      "name": "Gemma 4 E2B Ultra Uncensored Heretic (jamarag)",
+      "uncensored": true,
+      "backend": "xnnpack-gpu",
+      "npu": false,
+      "speedNote": "Heretic-abliterated, ~2.56 GB, INT4.",
+      "repo": "jamarag/gemma-4-E2B-it-ultra-uncensored-heretic-litertlm",
+      "revision": "d50d6e47dadc84602e304fb6be2ed3174e225bc2",
+      "file": "model.litertlm",
+      "bytes": 2556401616,
+      "sha256": "28622ff12905f78403a11790c81cbb0bae20760767e278930d126131fbb03373",
+      "version": "2.0"
+    },
+    {
+      "id": "coreai-npu",
+      "name": "Gemma 4 E2B Skyfall CoreAI (Apple Neural Engine)",
+      "uncensored": false,
+      "backend": "coreai",
+      "npu": true,
+      "speedNote": "Original Skyfall build on the Apple Neural Engine via LiteRT CoreAI dispatch. Censored, but the fastest on-device option.",
+      "repo": "KamilPyc/gemma-4-E2B-skyfall-coreai",
+      "revision": "8d9ce5cb45c29009c2b47b0e5e83878f56d0c901",
+      "file": "gemma-4-E2B-skyfall_coreai_4k.litertlm",
+      "bytes": 3193123456,
+      "sha256": "e843e31a6697bad728db5e8125efcf5c9b0e9a34a44e49db49f82829293d9232",
+      "version": "1.1"
+    }
+  ],
+  "app": {
+    "repo": "PycKamil/skyfall",
+    "asset": "Skyfall-0.4.0.dmg",
+    "tag": "v0.4.0",
+    "url": "https://github.com/PycKamil/skyfall/releases/download/v0.4.0/Skyfall-0.4.0.dmg",
+    "bytes": 33657088
+  }
+}

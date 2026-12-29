@@ -1,0 +1,8 @@
+#!/bin/sh
+# Find Skyfall.app and exec its binary with the given args (usually --mcp).
+# Keeps the DSH MCP row working when Skyfall lives outside /Applications.
+for app in "${SKYFALL_APP:-}" /Applications/Skyfall.app "$HOME/Applications/Skyfall.app" "${HOMEBREW_PREFIX:-/opt/homebrew}/Caskroom/skyfall/Skyfall.app"; do
+  [ -n "$app" ] && [ -x "$app/Contents/MacOS/Skyfall" ] && exec "$app/Contents/MacOS/Skyfall" "$@"
+done
+echo "Skyfall.app not found. Install it first (skyfall_status install, or: brew install --cask skyfall)" >&2
+exit 127

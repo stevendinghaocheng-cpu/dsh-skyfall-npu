@@ -1,0 +1,66 @@
+# Changelog
+
+## 3.0.0
+
+- **Native engine** `native/macos/SkydiveEngine.swift` (swiftc, 182 KB
+  `darwin-arm64` binary, prebuilt and shipped): one persistent stdio
+  JSON-RPC process, no Skyfall.app, no CUA plugin. `look` returns the
+  accessibility tree as text with `[eN]` ids (DSH window: 215 elements in
+  55 ms); `click {id}` resolves ids in memory — AXPress first (39 ms, no
+  pointer move), coordinates as fallback. Capture via `screencapture`
+  (234 ms/window).
+- **11 host tools**: `skyfall_look`, `skyfall_click`, `skyfall_type`,
+  `skyfall_press`, `skyfall_scroll`, `skyfall_drag`, `skyfall_open`,
+  `skyfall_capture`, `skyfall_status`, `skyfall_build` (recompiles from
+  source), `skyfall_set_model`.
+- **`lib/engine.js`**: `EngineClient` (persistent connection, doctor probe on
+  start), `resolveEngine`/`buildEngine`.
+- **`bin/skyfall-engine.mjs`** CLI: doctor|apps|front|windows|look|click|type|
+  press|scroll|drag|open|capture.
+- **Optional Skyfall MCP row** in `cordis.patch.yml`: enabled only when
+  `/Applications/Skyfall.app` exists; adds the LLM-driven `mcp__skyfall__*`
+  tools with its own on-device model (default uncensored-max).
+- Verified end to end: `open TextEdit` (478 ms) → `look` (73 elements) →
+  `type` (50 ms) → `press return` (0 ms) → `capture` → `click --id e8`
+  (Cancel via AXPress, 38 ms) closes the open panel.
+- **MCP row fix**: the `skyfall-mcp` row derived its command from a
+  `!!js baseUrl…` expression that is undefined in the mcp-client config
+  scope, so the spawn failed silently (`failOnStartupError: false` masked
+  it) and the server stayed disconnected. Now an absolute path to
+  `bin/skyfall-launch` (shebang + exec bit), matching the `rea-mcp`
+  reference row. Verified: `Skyfall --mcp` spawns, server connects, and
+  all 9 `mcp__skyfall__*` tools register next to the 11 native ones.
+- **No-app verification**: with Skyfall.app killed (`pkill -f Skyfall`,
+  only the headless `--mcp` server and `skydive-engine` left), the native
+  lane ran the full flow — `open TextEdit` (470 ms) → `look` (75 elements,
+  162 ms) → `click e6` New Document (AXPress, 113 ms) → `type` 42 chars
+  (29 ms) → `capture` (454 ms). The engine never touches the app.
+- **WeChat send, no app**: same killed-app state — `open WeChat` (514 ms)
+  → `look` (thin tree, 4 elements, 5 ms; WeChat draws its own UI) →
+  `capture` (150 ms) → coordinate `click` on the File Transfer row →
+  `click` the input box → `type` 67 chars (incl. emoji) → `press return`
+  (1 ms). Message delivered to File Transfer at 11:55. Coordinate notes:
+  `click {x,y}` takes **global screen points** (verbatim into
+  `CGEvent.mouseCursorPosition`, matching AX element frames), and the
+  target window must be **key** — clicks into an inactive window are
+  ignored (grey traffic lights), so `open` the app first when focus may
+  have drifted.
+
+## 2.0.1
+
+- `SkyfallClient`: one persistent stdio MCP connection (`tools()`, `call()`,
+  `close()`) instead of a spawn per request; `mcpTools()` now uses it.
+- `allowedApps()` / `allowApp()`: allow an app for the agent without a click.
+  `-dict-add` is the form `defaults` accepts; write while Skyfall is stopped.
+- MCP `toolCallTimeoutMs` 120 s → 180 s: a first `open` can take ~60 s and
+  `press` waits for the window to settle.
+- Verified end to end: Skyfall sent a message to WeChat's File Transfer chat.
+
+## 2.0.0
+
+- New bundle `@dinghaocheng/skyfall-npu` (replaces `@local/skyfall` 1.0.0).
+- MCP launcher auto-locates Skyfall.app instead of hard-coding `/Applications`.
+- Host tools: `skyfall_status`, `skyfall_install`, `skyfall_set_model`, `skyfall_doctor`.
+- Default model: Gemma 4 E2B Uncensored MAX (PeppX, revision-pinned, sha256-verified).
+- CoreAI (Apple Neural Engine) model one switch away: `coreai-npu`.
+- MCP reconnect, 30 s startup timeout, CLI (`bin/skyfall-npu.mjs`), unit tests.

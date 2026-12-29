@@ -1,0 +1,64 @@
+{
+  "name": "@dinghaocheng/skyfall-npu",
+  "version": "3.0.0",
+  "type": "module",
+  "description": "Skydive computer use for DeepSeek Harness: a native macOS engine reads accessibility trees and posts input in one bundle — no Skyfall.app and no other plugin required. Uncensored Gemma 4 E2B by default, CoreAI Apple Neural Engine one switch away.",
+  "author": "Dinghaocheng",
+  "license": "MIT",
+  "homepage": "https://github.com/dinghaocheng/skyfall-npu#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/dinghaocheng/skyfall-npu.git"
+  },
+  "keywords": [
+    "dsh-plugin",
+    "dsh-bundle",
+    "deepseek-harness",
+    "computer-use",
+    "cua",
+    "skyfall",
+    "skydive",
+    "npu",
+    "coreai",
+    "uncensored",
+    "accessibility",
+    "macos"
+  ],
+  "bin": {
+    "skyfall-npu": "./bin/skyfall-npu.mjs",
+    "skyfall-engine": "./bin/skyfall-engine.mjs"
+  },
+  "exports": {
+    ".": "./index.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "lib",
+    "bin",
+    "native/macos/*.swift",
+    "native/bin/darwin-arm64/skydive-engine",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "docs",
+    "icon.svg",
+    "test",
+    "README.md",
+    "README.zh.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "dsh": "^0.4.0-rc.1"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  }
+}

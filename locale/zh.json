@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Skyfall 操作电脑（原生引擎）",
+    "description": "让智能体通过原生 Swift 引擎获得 look、click、type、press、scroll、drag、open、capture 等 Mac 操作工具——一个常驻进程，不需要 Skyfall.app。一次 look 约 50 毫秒读出前台窗口辅助功能树并返回 [eN] 元素编号；click 在内存里解析编号，直接 press AXPress 控件（不移动鼠标、不切前台）。skyfall_build 从源码重编引擎；skyfall_set_model 与可选的 Skyfall MCP 行（装了 Skyfall.app 时启用）补上 LLM 驱动工具与无审查 Gemma 4 E2B 端侧模型。需要 macOS 与 Apple 芯片。",
+    "detail": "docs/DETAIL.zh.md"
+  }
+}

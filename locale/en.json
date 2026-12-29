@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Skyfall computer use (native engine)",
+    "description": "Gives the agent look, click, type, press, scroll, drag, open and capture tools for any Mac app through a native Swift engine — one persistent process, no Skyfall.app required. A look reads the front window's accessibility tree in ~50 ms and returns [eN] element ids; click resolves them in memory, pressing AXPress controls directly (no pointer move, no foreground switch). skyfall_build recompiles the engine from source; skyfall_set_model and the optional Skyfall MCP row (when Skyfall.app is installed) add the LLM-driven tools with an uncensored Gemma 4 E2B on-device model. Requires macOS on Apple silicon.",
+    "detail": "docs/DETAIL.md"
+  }
+}
