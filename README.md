@@ -1,4 +1,6 @@
-# @dinghaocheng/skyfall-npu
+# @stevendinghaocheng-cpu/skyfall-npu
+
+English | [中文](README.zh.md) | [日本語](README.ja.md)
 
 Skyfall computer use, integrated into DeepSeek Harness — with a **native engine**,
 no Skyfall.app required:
@@ -22,7 +24,7 @@ no Skyfall.app required:
 ```sh
 # in DeepSeek Harness: Plugins → Add plugin → this directory
 # or, from a release tarball:
-npm install @dinghaocheng/skyfall-npu
+npm install @stevendinghaocheng-cpu/skyfall-npu
 ```
 
 Requires macOS on Apple silicon. The engine binary ships prebuilt for
@@ -53,6 +55,9 @@ Only for the optional Skyfall MCP path (`skyfall_set_model`):
 | `uncensored-max` | Gemma 4 E2B Uncensored MAX (PeppX) | XNNPack/GPU | yes |
 | `uncensored-heretic` | Gemma 4 E2B Ultra Uncensored Heretic | XNNPack/GPU | yes |
 | `coreai-npu` | Gemma 4 E2B Skyfall CoreAI | Apple Neural Engine | no |
+
+**NPU note**: only `coreai-npu` runs on the Apple Neural Engine. The uncensored
+defaults run on XNNPack/GPU — no CoreAI file exists for those builds yet.
 
 All downloads are pinned to a Hugging Face revision and verified by sha256
 before `installed-model.json` is written. See `lib/models.json`.

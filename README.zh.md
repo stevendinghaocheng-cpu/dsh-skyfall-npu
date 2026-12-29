@@ -1,4 +1,6 @@
-# @dinghaocheng/skyfall-npu
+# @stevendinghaocheng-cpu/skyfall-npu
+
+English | 中文 | [日本語](README.ja.md)
 
 把 Skyfall 电脑操作助手整合进 DeepSeek Harness —— 自带**原生引擎**，不需要 Skyfall.app：
 
@@ -15,6 +17,9 @@
   MAX，约 2.55 GB，sha256 校验；`coreai-npu` 切苹果神经网络引擎版）。
 
 需要 macOS 27+ 与 Apple 芯片；每个应用和危险步骤仍需在 Skyfall 里点确认。
+
+**NPU 说明**：只有 `coreai-npu` 跑在苹果神经网络引擎上；默认的无审查模型跑在
+XNNPack/GPU（无审查版还没有 CoreAI 文件）。模型表见 `lib/models.json`。
 
 ```sh
 node bin/skyfall-engine.mjs doctor
