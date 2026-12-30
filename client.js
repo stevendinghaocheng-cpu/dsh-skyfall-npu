@@ -148,15 +148,18 @@
         try {
           const remote = ctx.remote || {};
           if (!remote.session) throw new Error('remote session unavailable');
-          const created = await remote.session.create({});
-          const sessionId = created.sessionId;
+          const rawCreated = await remote.session.create({});
+          // session.create may return a Result wrapper { ok, value } — unwrap.
+          const created = rawCreated && rawCreated.ok !== undefined && rawCreated.value !== undefined ? rawCreated.value : rawCreated;
+          const sessionId = created?.sessionId;
+          if (!sessionId) throw new Error('session.create returned no sessionId');
           const selection = { sessionId, provider, model };
           if (effort) selection.reasoningEffort = effort;
           await ctx.remote.session.selectModel(selection);
           if (preset) {
             await remote.permissionPresets?.set?.({ sessionId, preset });
           }
-          ctx.uiWorkspace.openSession(sessionId);
+          ctx.uiWorkspace?.openSession?.(sessionId);
           await ctx.remote.session.prompt({
             requestId: `dsh-skyfall:${Date.now()}:${Math.random().toString(36).slice(2)}`,
             sessionId,
@@ -296,11 +299,14 @@
     }
 
     return {
-      inject: ['slots', 'locale', 'remote', 'remote:models', 'remote:session', 'remote:permissionPresets'],
+      inject: ['slots', 'locale', 'remote', 'remote:models', 'remote:session', 'remote:permissionPresets', 'uiWorkspace'],
       // 'remote' bare entry provides the ctx.remote proxy object itself;
       // 'remote:<ns>' entries register the individual channels on it.
       // Without 'remote', ctx.remote is undefined and .models.catalog()
       // throws synchronously in the effect, crashing the portal (unmountError).
+      // 'uiWorkspace' is the cordis service behind ctx.uiWorkspace.openSession
+      // (send path); without it the reflect proxy throws
+      // `cannot get property "uiWorkspace" without inject`.
       apply(ctx) {
         for (const [locale, dict] of Object.entries(DICTS)) {
           try { ctx.locale.register('dsh-skyfall', locale, dict); } catch { /* duplicate */ }
