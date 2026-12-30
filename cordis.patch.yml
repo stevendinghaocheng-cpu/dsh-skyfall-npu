@@ -5,7 +5,7 @@
 # actually installed — the engine does not need it.
 - insert:
     - id: dsh-skyfall
-      name: '@dinghaocheng/dsh-skyfall'
+      name: '@stevendinghaocheng-cpu/dsh-skyfall'
       config:
         defaultModel: uncensored-max
     - id: skyfall-mcp

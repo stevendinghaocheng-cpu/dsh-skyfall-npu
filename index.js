@@ -19,7 +19,7 @@ import {
   allowedApps, doctorReport, findSkyfall, getModel, installApp, setModel, status,
 } from './lib/core.js'
 
-export const name = '@dinghaocheng/dsh-skyfall'
+export const name = '@stevendinghaocheng-cpu/dsh-skyfall'
 
 const pkgDir = dirname(fileURLToPath(import.meta.url))
 let catalogPromise

@@ -53,8 +53,8 @@ window.__ModuleLoader__.load({
       },
     };
 
-    function FloatWindow(props) {
-      const ctx = props.ctx;
+    function FloatWindow(ctx) {
+      return function Component() {
       const t = ctx.locale.bind('dsh-skyfall');
       const [open, setOpen] = useState(false);
       const [text, setText] = useState('');
@@ -251,6 +251,7 @@ window.__ModuleLoader__.load({
           h('button', { style: style.closeBtn, onClick: () => setOpen(false) }, t('close'))
         )
       );
+      };
     }
 
     return {
@@ -259,10 +260,11 @@ window.__ModuleLoader__.load({
         for (const [locale, dict] of Object.entries(DICTS)) {
           try { ctx.locale.register('dsh-skyfall', locale, dict); } catch { /* duplicate */ }
         }
+        const Component = FloatWindow(ctx);
         ctx.slots.inject('shell.overlay', () =>
           ctx.slots.register(
             { name: 'shell.overlay', id: 'dsh-skyfall-float', order: 10 },
-            FloatWindow
+            Component
           )
         );
       },
