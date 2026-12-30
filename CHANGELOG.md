@@ -1,5 +1,13 @@
 # Changelog
 
+## 3.1.0
+
+- **Renamed** `@stevendinghaocheng-cpu/skyfall-npu` → `@stevendinghaocheng-cpu/dsh-skyfall`
+  (GitHub repo, plugin id, CLI `dsh-skyfall`, cache dir).
+- **Floating quick-ask window** (`client.js`, `shell.overlay` slot): pick a model,
+  reasoning effort and permission preset, type a prompt — it creates a session,
+  applies the choices, opens it and sends. Trilingual (en/zh/ja).
+
 ## 3.0.0
 
 - **Native engine** `native/macos/SkydiveEngine.swift` (swiftc, 182 KB

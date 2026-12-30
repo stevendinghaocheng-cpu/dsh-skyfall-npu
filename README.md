@@ -1,4 +1,4 @@
-# @stevendinghaocheng-cpu/skyfall-npu
+# @stevendinghaocheng-cpu/dsh-skyfall
 
 English | [中文](README.zh.md) | [日本語](README.ja.md)
 
@@ -24,7 +24,7 @@ no Skyfall.app required:
 ```sh
 # in DeepSeek Harness: Plugins → Add plugin → this directory
 # or, from a release tarball:
-npm install @stevendinghaocheng-cpu/skyfall-npu
+npm install @stevendinghaocheng-cpu/dsh-skyfall
 ```
 
 Requires macOS on Apple silicon. The engine binary ships prebuilt for
@@ -42,8 +42,8 @@ node bin/skyfall-engine.mjs type --text "hello"
 node bin/skyfall-engine.mjs press --keys cmd+f
 node bin/skyfall-engine.mjs capture --app Finder
 
-node bin/skyfall-npu.mjs status    # Skyfall.app + model management
-node bin/skyfall-npu.mjs model uncensored-max
+node bin/dsh-skyfall.mjs status    # Skyfall.app + model management
+node bin/dsh-skyfall.mjs model uncensored-max
 ```
 
 ## Models

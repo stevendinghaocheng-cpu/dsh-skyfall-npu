@@ -1,4 +1,4 @@
-# @stevendinghaocheng-cpu/skyfall-npu
+# @stevendinghaocheng-cpu/dsh-skyfall
 
 English | [中文](README.zh.md) | 日本語
 
@@ -19,8 +19,8 @@ node bin/skyfall-engine.mjs type --text "こんにちは"
 node bin/skyfall-engine.mjs press --keys cmd+f
 node bin/skyfall-engine.mjs capture --app Finder
 
-node bin/skyfall-npu.mjs status    # Skyfall.app とモデルの管理
-node bin/skyfall-npu.mjs model uncensored-max
+node bin/dsh-skyfall.mjs status    # Skyfall.app とモデルの管理
+node bin/dsh-skyfall.mjs model uncensored-max
 ```
 
 ## モデル

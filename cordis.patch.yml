@@ -4,8 +4,8 @@
 # Row 2 mounts Skyfall.app's own stdio MCP tools, and only when that app is
 # actually installed — the engine does not need it.
 - insert:
-    - id: skyfall-npu
-      name: '@dinghaocheng/skyfall-npu'
+    - id: dsh-skyfall
+      name: '@dinghaocheng/dsh-skyfall'
       config:
         defaultModel: uncensored-max
     - id: skyfall-mcp
@@ -17,7 +17,7 @@
         transport: stdio
         # Absolute launcher path (shebang + exec bit); the mcp-client spawns
         # it directly, so no node interpreter or baseUrl derivation is needed.
-        command: /Users/dinghaocheng/Desktop/skyfall-npu/bin/skyfall-launch
+        command: /Users/dinghaocheng/Desktop/dsh-skyfall/bin/skyfall-launch
         args: ['--mcp']
         toolCallTimeoutMs: 180000
         startupTimeoutMs: 30000

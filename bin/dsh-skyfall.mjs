@@ -22,6 +22,6 @@ switch (cmd) {
     break
   }
   default:
-    console.log('Usage: skyfall-npu.mjs status|doctor|install|model <uncensored-max|uncensored-heretic|coreai-npu>|tools')
+    console.log('Usage: dsh-skyfall.mjs status|doctor|install|model <uncensored-max|uncensored-heretic|coreai-npu>|tools')
     process.exit(cmd ? 1 : 0)
 }
