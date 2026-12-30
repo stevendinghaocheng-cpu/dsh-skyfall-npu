@@ -1,5 +1,13 @@
 # Changelog
 
+## 3.2.0
+
+### Floating quick-ask window (client)
+- **Fixed portal crash**: the panel's mount effect called `ctx.remote.models.catalog()` while `ctx.remote` was undefined (missing bare `remote` inject), so the synchronous TypeError tore down the whole portal (`unmountError` in the webview console) — the pill vanished on open. The plugin now injects `remote` alongside the `remote:<ns>` channels and guards every remote call defensively.
+- **Fixed empty model list**: `catalog()` returns a `Result` wrapper `{ ok, value }`; the effect read `mc.default`/`mc.groups` off the wrapper, so the model/permission selects rendered empty. Results are now unwrapped.
+- **Preselected defaults**: when the catalog carries no `default`, the first group's first model is preselected (and the first permission preset), so Send works immediately.
+- **Skydive/Skyfall translucent restyle**: dark glass panel (`rgba(17,18,22,0.88)` + `backdrop-filter: blur(28px)`), translucent input (`rgba(255,255,255,0.06)` on `rgba(255,255,255,0.14)` border, 12px radius), `#4d6bfe` send button and focus ring, dark pill — matching the Skydive island look.
+
 ## 3.1.0
 
 - **Renamed** `@stevendinghaocheng-cpu/skyfall-npu` → `@stevendinghaocheng-cpu/dsh-skyfall`

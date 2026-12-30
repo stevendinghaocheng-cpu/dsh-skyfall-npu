@@ -4,12 +4,20 @@
 // Pick a model + reasoning effort + permission preset, type a prompt, and it
 // creates a new session, applies the choices, opens it and sends the prompt.
 
-window.__ModuleLoader__.load({
-  id: '@stevendinghaocheng-cpu/dsh-skyfall',
-  factory(require) {
-    const React = require('react');
+  window.__ModuleLoader__.load({
+    id: '@stevendinghaocheng-cpu/dsh-skyfall',
+    factory(require) {
+      const React = require('react');
+      const ReactDOM = require('react-dom');
     const h = React.createElement;
     const { useEffect, useRef, useState } = React;
+
+    const findRootContainer = () => {
+      for (const el of document.body.children) {
+        if (Object.keys(el).some((k) => k.startsWith('__reactContainer'))) return el;
+      }
+      return document.body;
+    };
 
     const DICTS = {
       en: {
@@ -55,6 +63,7 @@ window.__ModuleLoader__.load({
 
     function FloatWindow(ctx) {
       return function Component() {
+      const portalTarget = findRootContainer();
       const t = ctx.locale.bind('dsh-skyfall');
       const [open, setOpen] = useState(false);
       const [text, setText] = useState('');
@@ -67,13 +76,20 @@ window.__ModuleLoader__.load({
       const [busy, setBusy] = useState(false);
       const [error, setError] = useState('');
       const inputRef = useRef(null);
+      const pillRef = useRef(null);
 
       useEffect(() => {
         if (!open) return;
         let cancelled = false;
+        // Defensive: remote channels may be absent (missing inject) — never
+        // throw synchronously inside the effect or React unmounts the portal.
+        const remote = ctx.remote || {};
+        const modelsApi = remote.models || null;
+        const permApi = remote.permissionPresets || null;
+        // Both catalog() calls return a Result wrapper { ok, value } — unwrap.
         Promise.all([
-          ctx.remote.model.catalog().catch(() => null),
-          ctx.remote.permissionPresets.catalog().catch(() => null),
+          modelsApi?.catalog?.().then((r) => (r && r.ok ? r.value : null)).catch(() => null) ?? Promise.resolve(null),
+          permApi?.catalog?.().then((r) => (r && r.ok ? r.value : null)).catch(() => null) ?? Promise.resolve(null),
         ]).then(([mc, pc]) => {
           if (cancelled) return;
           if (mc) {
@@ -83,11 +99,25 @@ window.__ModuleLoader__.load({
               setProvider(d.provider);
               setModel(d.model);
               setEffort(d.reasoningEffort || '');
+            } else {
+              // No default: preselect the first model so Send works immediately.
+              const g = (mc.groups || [])[0];
+              const m = g && (g.models || [])[0];
+              if (g && m) {
+                setProvider(g.id);
+                setModel(m.id);
+                setEffort(m.reasoning?.defaultEffort || '');
+              }
             }
           }
           if (pc) {
             setPermCatalog(pc);
-            if (pc.defaultPreset) setPreset(pc.defaultPreset);
+            if (pc.defaultPreset) {
+              setPreset(pc.defaultPreset);
+            } else {
+              const o = (pc.options || [])[0];
+              if (o) setPreset(o.value);
+            }
           }
         });
         inputRef.current?.focus();
@@ -116,13 +146,15 @@ window.__ModuleLoader__.load({
         setBusy(true);
         setError('');
         try {
-          const created = await ctx.remote.session.create({});
+          const remote = ctx.remote || {};
+          if (!remote.session) throw new Error('remote session unavailable');
+          const created = await remote.session.create({});
           const sessionId = created.sessionId;
           const selection = { sessionId, provider, model };
           if (effort) selection.reasoningEffort = effort;
           await ctx.remote.session.selectModel(selection);
           if (preset) {
-            await ctx.remote.permissionPresets.set({ sessionId, preset });
+            await remote.permissionPresets?.set?.({ sessionId, preset });
           }
           ctx.uiWorkspace.openSession(sessionId);
           await ctx.remote.session.prompt({
@@ -145,46 +177,55 @@ window.__ModuleLoader__.load({
           position: 'fixed', right: 16, bottom: 16, zIndex: 9999,
           display: 'flex', alignItems: 'center', gap: 8,
           padding: '10px 16px', borderRadius: 999,
-          background: '#1d4ed8', color: '#fff', border: 'none',
+          background: 'rgba(17,18,22,0.82)', color: '#f4f4f5',
+          border: '1px solid rgba(255,255,255,0.14)',
           fontSize: 14, fontWeight: 600, cursor: 'pointer',
-          boxShadow: '0 6px 20px rgba(0,0,0,0.25)',
+          backdropFilter: 'blur(20px) saturate(1.2)',
+          WebkitBackdropFilter: 'blur(20px) saturate(1.2)',
+          boxShadow: '0 8px 24px rgba(0,0,0,0.4)',
         },
         panel: {
           position: 'fixed', right: 16, bottom: 16, zIndex: 9999,
           width: 360, maxWidth: 'calc(100vw - 32px)',
-          background: '#fff', color: '#111',
-          borderRadius: 14, padding: 14,
-          boxShadow: '0 12px 40px rgba(0,0,0,0.28)',
+          background: 'rgba(17,18,22,0.88)', color: '#f4f4f5',
+          border: '1px solid rgba(255,255,255,0.14)',
+          borderRadius: 18, padding: 14,
+          backdropFilter: 'blur(28px) saturate(1.2)',
+          WebkitBackdropFilter: 'blur(28px) saturate(1.2)',
+          boxShadow: '0 14px 40px rgba(0,0,0,0.52), 0 0 0 1px rgba(77,107,254,0.18)',
           display: 'flex', flexDirection: 'column', gap: 10,
           fontSize: 14,
         },
-        label: { fontSize: 12, fontWeight: 600, color: '#555', marginBottom: 4, display: 'block' },
+        label: { fontSize: 12, fontWeight: 600, color: 'rgba(244,244,245,0.72)', marginBottom: 4, display: 'block' },
         input: {
           width: '100%', boxSizing: 'border-box',
-          border: '1px solid #ccc', borderRadius: 8,
-          padding: '8px 10px', fontSize: 14, fontFamily: 'inherit',
+          border: '1px solid rgba(255,255,255,0.14)', borderRadius: 12,
+          background: 'rgba(255,255,255,0.06)', color: '#f4f4f5',
+          padding: '10px 11px', fontSize: 14, fontFamily: 'inherit',
+          outline: 'none',
         },
         row: { display: 'flex', gap: 8 },
         half: { flex: 1 },
         sendBtn: {
-          background: '#1d4ed8', color: '#fff', border: 'none',
-          borderRadius: 8, padding: '9px 14px', fontSize: 14,
+          background: '#4d6bfe', color: '#fff', border: 'none',
+          borderRadius: 12, padding: '10px 14px', fontSize: 14,
           fontWeight: 600, cursor: 'pointer',
         },
         closeBtn: {
-          background: 'transparent', color: '#555', border: '1px solid #ddd',
-          borderRadius: 8, padding: '9px 12px', fontSize: 14, cursor: 'pointer',
+          background: 'transparent', color: 'rgba(244,244,245,0.72)', border: '1px solid rgba(255,255,255,0.14)',
+          borderRadius: 12, padding: '10px 12px', fontSize: 14, cursor: 'pointer',
         },
       };
 
       if (!open) {
-        return h('button', {
+        return ReactDOM.createPortal(h('button', {
+          ref: pillRef,
           style: style.pill, onClick: () => setOpen(true),
           'aria-label': t('quickAsk'),
-        }, '⚡ ', t('quickAsk'));
+        }, '⚡ ', t('quickAsk')), portalTarget);
       }
 
-      return h('div', { style: style.panel, role: 'dialog', 'aria-label': t('quickAsk') },
+      return ReactDOM.createPortal(h('div', { style: style.panel, role: 'dialog', 'aria-label': t('quickAsk') },
         h('textarea', {
           ref: inputRef,
           style: { ...style.input, minHeight: 84, resize: 'vertical' },
@@ -244,18 +285,22 @@ window.__ModuleLoader__.load({
             )
           )
         ),
-        error ? h('div', { style: { color: '#b91c1c', fontSize: 13 } }, `${t('failed')}: ${error}`) : null,
+        error ? h('div', { style: { color: '#fca5a5', fontSize: 13 } }, `${t('failed')}: ${error}`) : null,
         h('div', { style: style.row },
           h('button', { style: { ...style.sendBtn, flex: 1 }, onClick: send, disabled: busy || !text.trim() || !model },
             busy ? t('sending') : t('send')),
           h('button', { style: style.closeBtn, onClick: () => setOpen(false) }, t('close'))
         )
-      );
+      ), portalTarget);
       };
     }
 
     return {
-      inject: ['slots', 'locale'],
+      inject: ['slots', 'locale', 'remote', 'remote:models', 'remote:session', 'remote:permissionPresets'],
+      // 'remote' bare entry provides the ctx.remote proxy object itself;
+      // 'remote:<ns>' entries register the individual channels on it.
+      // Without 'remote', ctx.remote is undefined and .models.catalog()
+      // throws synchronously in the effect, crashing the portal (unmountError).
       apply(ctx) {
         for (const [locale, dict] of Object.entries(DICTS)) {
           try { ctx.locale.register('dsh-skyfall', locale, dict); } catch { /* duplicate */ }
