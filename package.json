@@ -1,14 +1,14 @@
 {
-  "name": "@stevendinghaocheng-cpu/dsh-skyfall",
-  "version": "3.3.0",
+  "name": "@stevendinghaocheng-cpu/dsh-skyfall-npu",
+  "version": "3.4.0",
   "type": "module",
   "description": "Skydive computer use for DeepSeek Harness: a native macOS engine reads accessibility trees and posts input in one bundle — no Skyfall.app and no other plugin required. Uncensored Gemma 4 E2B by default, CoreAI Apple Neural Engine one switch away.",
   "author": "Dinghaocheng",
   "license": "MIT",
-  "homepage": "https://github.com/stevendinghaocheng-cpu/dsh-skyfall#readme",
+  "homepage": "https://github.com/stevendinghaocheng-cpu/dsh-skyfall-npu#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/stevendinghaocheng-cpu/dsh-skyfall.git"
+    "url": "git+https://github.com/stevendinghaocheng-cpu/dsh-skyfall-npu.git"
   },
   "keywords": [
     "dsh-plugin",

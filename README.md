@@ -1,4 +1,4 @@
-# @stevendinghaocheng-cpu/dsh-skyfall
+# @stevendinghaocheng-cpu/dsh-skyfall-npu
 
 English | [中文](README.zh.md) | [日本語](README.ja.md)
 
@@ -21,16 +21,19 @@ no Skyfall.app required:
 
 ## Install
 
-```sh
-# in DeepSeek Harness: Plugins → Add plugin → this directory
-# or, from a release tarball:
-npm install @stevendinghaocheng-cpu/dsh-skyfall
-```
+Requires macOS 14+ and DSH ≥ 0.4.0-rc.1.
 
-Requires macOS on Apple silicon. The engine binary ships prebuilt for
-`darwin-arm64`; `skyfall_build` recompiles it from source on any Mac with the
-command line tools. The Skyfall MCP path (optional) uses the user's Skyfall
-approval for each app and risky step.
+1. Download the release tarball from
+   [Releases](https://github.com/stevendinghaocheng-cpu/dsh-skyfall-npu/releases)
+   (`stevendinghaocheng-cpu-dsh-skyfall-npu-3.4.0.tgz`).
+2. In DeepSeek Harness: **Plugins → Add plugin** → choose the `.tgz`
+   (or extract it first and choose the extracted folder).
+
+The engine binary ships prebuilt for `darwin-arm64`. On any Mac where the
+prebuilt binary will not run — Intel, older macOS, Gatekeeper — the plugin
+probes it on first use and rebuilds it from `native/macos/SkydiveEngine.swift`
+with the command line tools; `skyfall_build` forces a rebuild. The Skyfall MCP
+path (optional) uses the user's Skyfall approval for each app and risky step.
 
 ## CLI
 
@@ -66,7 +69,7 @@ before `installed-model.json` is written. See `lib/models.json`.
 
 ```sh
 node --test test/*.test.mjs
-swiftc -O -framework AppKit -framework ApplicationServices -framework CoreGraphics \
+swiftc -O -target arm64-apple-macosx14.0 -framework AppKit -framework ApplicationServices -framework CoreGraphics \
   native/macos/SkydiveEngine.swift -o native/bin/darwin-arm64/skydive-engine
 npm pack
 ```

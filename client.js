@@ -1,11 +1,11 @@
-// Client half of @stevendinghaocheng-cpu/dsh-skyfall.
+// Client half of @stevendinghaocheng-cpu/dsh-skyfall-npu.
 //
 // Renders a floating quick-ask window in the frame-wide `shell.overlay` slot.
 // Pick a model + reasoning effort + permission preset, type a prompt, and it
 // creates a new session, applies the choices, opens it and sends the prompt.
 
   window.__ModuleLoader__.load({
-    id: '@stevendinghaocheng-cpu/dsh-skyfall',
+    id: '@stevendinghaocheng-cpu/dsh-skyfall-npu',
     factory(require) {
       const React = require('react');
       const ReactDOM = require('react-dom');

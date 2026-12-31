@@ -1,4 +1,4 @@
-# @stevendinghaocheng-cpu/dsh-skyfall
+# @stevendinghaocheng-cpu/dsh-skyfall-npu
 
 English | [中文](README.zh.md) | 日本語
 
@@ -9,7 +9,21 @@ Skyfall のコンピュータ操作を DeepSeek Harness に統合 —— **ネ�
 - **AX 優先**：AXPress があるコントロールは直接 press し、マウスを動かさず、フォーカスを奪わず、前台も切り替えません。AX が失敗した場合のみ座標を使います。
 - **Skyfall.app は任意**：インストールされていれば、bundle の MCP 行が LLM 駆動の `mcp__skyfall__*` ツールを追加します（その端末モデルはデフォルトで無検閲：Gemma 4 E2B Uncensored MAX、約 2.55 GB、sha256 検証済み；`coreai-npu` で Apple Neural Engine 版に切替）。
 
-macOS 27 以降と Apple シリコンが必要です。各アプリと危険な操作は Skyfall で毎回確認する必要があります。
+macOS 14 以降と Apple シリコンが必要です。各アプリと危険な操作は Skyfall で毎回確認する必要があります。
+
+## インストール
+
+macOS 14 以降と DSH ≥ 0.4.0-rc.1 が必要です。
+
+1. [Releases](https://github.com/stevendinghaocheng-cpu/dsh-skyfall-npu/releases) から
+   リリース tarball（`stevendinghaocheng-cpu-dsh-skyfall-npu-3.4.0.tgz`）をダウンロード。
+2. DeepSeek Harness で：**プラグイン → プラグインを追加** → `.tgz` を選択
+   （または展開してフォルダを選択）。
+
+プリビルド済みエンジンバイナリは `darwin-arm64` 向け。動作しない Mac（Intel、古い
+macOS、Gatekeeper）では、初回使用時にプローブされ、コマンドラインツールで
+`native/macos/SkydiveEngine.swift` からリビルドされます。`skyfall_build` で強制
+リビルドも可能。Skyfall MCP 経路（任意）は各アプリと危険な操作に Skyfall の承認を使用します。
 
 ```sh
 node bin/skyfall-engine.mjs doctor

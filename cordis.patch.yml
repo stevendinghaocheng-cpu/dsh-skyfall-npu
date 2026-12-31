@@ -4,8 +4,8 @@
 # Row 2 mounts Skyfall.app's own stdio MCP tools, and only when that app is
 # actually installed — the engine does not need it.
 - insert:
-    - id: dsh-skyfall
-      name: '@stevendinghaocheng-cpu/dsh-skyfall'
+    - id: dsh-skyfall-npu
+      name: '@stevendinghaocheng-cpu/dsh-skyfall-npu'
       config:
         defaultModel: uncensored-max
     - id: skyfall-mcp
@@ -15,10 +15,15 @@
       config:
         serverName: skyfall
         transport: stdio
-        # Absolute launcher path (shebang + exec bit); the mcp-client spawns
-        # it directly, so no node interpreter or baseUrl derivation is needed.
-        command: /Users/dinghaocheng/Desktop/dsh-skyfall/bin/skyfall-launch
-        args: ['--mcp']
+        # Portable: the mcp-client spawns `command` directly (no path
+        # derivation), so /bin/sh + a POSIX app search stands in for the old
+        # absolute launcher path that was baked into this patch.
+        command: /bin/sh
+        args:
+          - '-c'
+          - 'for a in "${SKYFALL_APP:-}" /Applications/Skyfall.app "$HOME/Applications/Skyfall.app" "${HOMEBREW_PREFIX:-/opt/homebrew}/Caskroom/skyfall/Skyfall.app"; do if [ -n "$a" ] && [ -x "$a/Contents/MacOS/Skyfall" ]; then exec "$a/Contents/MacOS/Skyfall" "$@"; fi; done; exit 127'
+          - skyfall-mcp
+          - '--mcp'
         toolCallTimeoutMs: 180000
         startupTimeoutMs: 30000
         failOnStartupError: false

@@ -1,5 +1,30 @@
 # Changelog
 
+## 3.4.0
+
+### Rename to dsh-skyfall-npu + portable install (the "installs on any Mac" release)
+- **Renamed** `@stevendinghaocheng-cpu/dsh-skyfall` →
+  `@stevendinghaocheng-cpu/dsh-skyfall-npu` (package name, module loader id, patch
+  row, GitHub repo + releases). Patch row id `dsh-skyfall` → `dsh-skyfall-npu`;
+  the `skyfall-mcp` row id is kept.
+- **Engine deployment target**: the prebuilt binary and `buildEngine` now stamp
+  `arm64-apple-macosx14.0` instead of the build host's OS (was 27.3, which older
+  macOS could refuse to run); the documented requirement drops from macOS 27+ to
+  macOS 14+.
+- **resolveEngine probes before trusting**: the shipped binary is
+  quarantine-stripped (`xattr -d com.apple.quarantine`) and doctor-probed on first
+  use; a binary that exists but will not run (older macOS, Intel without Rosetta,
+  Gatekeeper) falls back to a source rebuild instead of failing every tool call.
+  The engine path is arch-aware (`darwin-arm64` / `darwin-x64`).
+- **Portable MCP row**: `skyfall-mcp` no longer bakes in an absolute launcher path
+  (`/Users/.../bin/skyfall-launch`); it spawns `/bin/sh -c` with a POSIX search over
+  `$SKYFALL_APP`, `/Applications`, `~/Applications` and the Homebrew Caskroom, then
+  execs Skyfall's MCP binary.
+- **README install fixed**: the old section pointed at `npm install
+  @stevendinghaocheng-cpu/dsh-skyfall`, which was never published (E404); it now
+  points at the GitHub release tarball + Plugins → Add plugin. The zh/ja READMEs
+  gained install sections.
+
 ## 3.3.0
 
 ### Desktop-control priority + keyboard routes (engine + host)

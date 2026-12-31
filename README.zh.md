@@ -1,4 +1,4 @@
-# @stevendinghaocheng-cpu/dsh-skyfall
+# @stevendinghaocheng-cpu/dsh-skyfall-npu
 
 English | 中文 | [日本語](README.ja.md)
 
@@ -16,10 +16,24 @@ English | 中文 | [日本語](README.ja.md)
   `mcp__skyfall__*` 工具（它自己的端侧模型，默认无审查：Gemma 4 E2B Uncensored
   MAX，约 2.55 GB，sha256 校验；`coreai-npu` 切苹果神经网络引擎版）。
 
-需要 macOS 27+ 与 Apple 芯片；每个应用和危险步骤仍需在 Skyfall 里点确认。
+需要 macOS 14+ 与 Apple 芯片；每个应用和危险步骤仍需在 Skyfall 里点确认。
 
 **NPU 说明**：只有 `coreai-npu` 跑在苹果神经网络引擎上；默认的无审查模型跑在
 XNNPack/GPU（无审查版还没有 CoreAI 文件）。模型表见 `lib/models.json`。
+
+## 安装
+
+需要 macOS 14+ 与 DSH ≥ 0.4.0-rc.1。
+
+1. 从 [Releases](https://github.com/stevendinghaocheng-cpu/dsh-skyfall-npu/releases)
+   下载发布包（`stevendinghaocheng-cpu-dsh-skyfall-npu-3.4.0.tgz`）。
+2. 在 DeepSeek Harness 里：**插件 → 添加插件** → 选择该 `.tgz`
+   （或先解压再选择解压后的目录）。
+
+引擎二进制预编译为 `darwin-arm64`；在跑不动它的 Mac 上（Intel、更老的 macOS、
+Gatekeeper 拦截），插件首次使用时会自动探测，并用命令行工具从
+`native/macos/SkydiveEngine.swift` 重建；`skyfall_build` 可强制重建。
+Skyfall MCP 路径（可选）对每个应用与危险步骤使用用户的 Skyfall 确认。
 
 ```sh
 node bin/skyfall-engine.mjs doctor
