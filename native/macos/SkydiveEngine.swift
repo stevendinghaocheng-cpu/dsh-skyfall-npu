@@ -39,6 +39,27 @@ func dict(_ v: Any?) -> [String: Any]? { v as? [String: Any] }
 
 func ms(_ since: CFAbsoluteTime) -> Int { Int(((CFAbsoluteTimeGetCurrent() - since) * 1000).rounded()) }
 
+// Persistent keyboard event source. nil source (anonymous per-event) is ignored
+// by WeChat-style custom text views and IME-backed fields; .combinedSessionState
+// is the standard reliable synthetic-input source (cliclick-style).
+let kbSource = CGEventSource(stateID: .combinedSessionState)
+
+// US ANSI layout keycodes. WeChat-style custom text views ignore unicode-string
+// events with virtualKey 0; real keycodes (as System Events posts) get through.
+let usKeycodes: [UInt16: Int64] = [
+  97: 0, 98: 11, 99: 8, 100: 2, 101: 14, 102: 3, 103: 5, 104: 4, 105: 34, 106: 38,
+  107: 40, 108: 37, 109: 46, 110: 45, 111: 31, 112: 35, 113: 12, 114: 15, 115: 1, 116: 17,
+  117: 32, 118: 9, 119: 13, 120: 7, 121: 16, 122: 6,
+  65: 0, 66: 11, 67: 8, 68: 2, 69: 14, 70: 3, 71: 5, 72: 4, 73: 34, 74: 38,
+  75: 40, 76: 37, 77: 46, 78: 45, 79: 31, 80: 35, 81: 12, 82: 15, 83: 1, 84: 17,
+  85: 32, 86: 9, 87: 13, 88: 7, 89: 16, 90: 6,
+  48: 29, 49: 18, 50: 19, 51: 20, 52: 21, 53: 23, 54: 22, 55: 26, 56: 28, 57: 25,
+  32: 49, 45: 27, 61: 24, 91: 33, 93: 30, 92: 42, 59: 41, 39: 39, 44: 43, 46: 47, 47: 44, 96: 50,
+  33: 18, 64: 19, 35: 20, 36: 21, 37: 23, 94: 22, 38: 26, 42: 28, 40: 25, 41: 29,
+  95: 27, 43: 24, 123: 33, 125: 30, 124: 42, 58: 41, 34: 39, 60: 43, 62: 47, 63: 44, 126: 50
+]
+let shiftScalars: Set<UInt16> = [33, 64, 35, 36, 37, 94, 38, 42, 40, 41, 95, 43, 123, 125, 124, 58, 34, 60, 62, 63, 126]
+
 func axString(_ el: AXUIElement, _ attr: String) -> String {
   var value: CFTypeRef?
   guard AXUIElementCopyAttributeValue(el, attr as CFString, &value) == .success else { return "" }
@@ -291,24 +312,34 @@ func keyCode(_ key: String) -> CGKeyCode? {
   return map[key.lowercased()].map { CGKeyCode($0) }
 }
 
-func postType(_ text: String) {
-  var units = Array(text.utf16)
-  var i = 0
-  while i < units.count {
-    let end = min(i + 20, units.count)
-    var chunk = Array(units[i..<end])
-    if let down = CGEvent(keyboardEventSource: nil, virtualKey: 0, keyDown: true),
-       let up = CGEvent(keyboardEventSource: nil, virtualKey: 0, keyDown: false) {
+// Keyboard post route mirrors the mouse route: postToPid when the target app
+// resolves (bypasses the HID tap — no Input Monitoring TCC dependency), else
+// the .cghidEventTap. macOS 15+ silently drops tap-posted keyboard events
+// when the posting process lacks Input Monitoring, while mouse injection
+// (Accessibility) still works.
+// Per-character posting with a real US-layout keycode (unicode string rides
+// along). Unmapped characters (CJK, emoji) fall back to keycode 0 + unicode,
+// which IME-backed fields accept as composition input.
+func postType(_ text: String, toPid: pid_t? = nil) {
+  for ch in text {
+    var chunk = Array(String(ch).utf16)
+    let code = CGKeyCode(usKeycodes[chunk[0]] ?? 0)
+    var flags: CGEventFlags = []
+    if (65...90).contains(chunk[0]) || shiftScalars.contains(chunk[0]) { flags.insert(.maskShift) }
+    if let down = CGEvent(keyboardEventSource: kbSource, virtualKey: code, keyDown: true) {
       down.keyboardSetUnicodeString(stringLength: chunk.count, unicodeString: &chunk)
-      up.keyboardSetUnicodeString(stringLength: chunk.count, unicodeString: &chunk)
-      down.post(tap: .cghidEventTap)
-      up.post(tap: .cghidEventTap)
+      down.flags = flags
+      if let pid = toPid { down.postToPid(pid) } else { down.post(tap: .cghidEventTap) }
     }
-    i = end
+    if let up = CGEvent(keyboardEventSource: kbSource, virtualKey: code, keyDown: false) {
+      up.keyboardSetUnicodeString(stringLength: chunk.count, unicodeString: &chunk)
+      up.flags = flags
+      if let pid = toPid { up.postToPid(pid) } else { up.post(tap: .cghidEventTap) }
+    }
   }
 }
 
-func postCombo(_ combo: String) -> Bool {
+func postCombo(_ combo: String, toPid: pid_t? = nil) -> Bool {
   let parts = combo.lowercased().split(separator: "+").map { $0.trimmingCharacters(in: .whitespaces) }
   guard let last = parts.last, let code = keyCode(last) else { return false }
   var flags: CGEventFlags = []
@@ -322,23 +353,114 @@ func postCombo(_ combo: String) -> Bool {
     default: break
     }
   }
-  if let down = CGEvent(keyboardEventSource: nil, virtualKey: code, keyDown: true),
-     let up = CGEvent(keyboardEventSource: nil, virtualKey: code, keyDown: false) {
+  if let down = CGEvent(keyboardEventSource: kbSource, virtualKey: code, keyDown: true),
+     let up = CGEvent(keyboardEventSource: kbSource, virtualKey: code, keyDown: false) {
     down.flags = flags
     up.flags = flags
-    down.post(tap: .cghidEventTap)
-    up.post(tap: .cghidEventTap)
+    if let pid = toPid {
+      down.postToPid(pid)
+      up.postToPid(pid)
+    } else {
+      down.post(tap: .cghidEventTap)
+      up.post(tap: .cghidEventTap)
+    }
     return true
   }
   return false
 }
 
-func postMouse(_ type: CGEventType, _ point: CGPoint, button: CGMouseButton = .left, clickState: Int64 = 1) {
+// osascript-backed keyboard. WindowServer checks kTCCServiceListenEvent
+// (Input Monitoring) on every CGEventPost keyboard event — mouse injection
+// checks Accessibility instead. A process holding Accessibility but not
+// Input Monitoring gets silent keyboard drops. System Events' own process
+// context carries the grant, so spawning osascript is the reliable route.
+// kb:"cg" opts back into direct CGEvent posting (once Input Monitoring is
+// granted to the responsible process).
+func osascriptRun(_ script: String) -> Bool {
+  let p = Process()
+  p.executableURL = URL(fileURLWithPath: "/usr/bin/osascript")
+  p.arguments = ["-e", script]
+  p.standardOutput = FileHandle.nullDevice
+  p.standardError = FileHandle.nullDevice
+  do { try p.run(); p.waitUntilExit(); return p.terminationStatus == 0 } catch { return false }
+}
+
+func postTypeOsascript(_ text: String, submit: Bool) -> Bool {
+  let esc = text.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"")
+  var script = "tell application \"System Events\" to keystroke \"\(esc)\""
+  if submit { script += "\ntell application \"System Events\" to key code 36" }
+  return osascriptRun(script)
+}
+
+func postComboOsascript(_ combo: String) -> Bool {
+  let parts = combo.lowercased().split(separator: "+").map { $0.trimmingCharacters(in: .whitespaces) }
+  guard let last = parts.last, let code = keyCode(last) else { return false }
+  var mods: [String] = []
+  for mod in parts.dropLast() {
+    switch mod {
+    case "cmd", "command", "meta", "super": mods.append("command down")
+    case "ctrl", "control": mods.append("control down")
+    case "alt", "opt", "option": mods.append("option down")
+    case "shift": mods.append("shift down")
+    case "fn", "function": mods.append("function down")
+    default: break
+    }
+  }
+  let using = mods.isEmpty ? "" : " using {" + mods.joined(separator: ", ") + "}"
+  return osascriptRun("tell application \"System Events\" to key code \(code)\(using)")
+}
+
+// Paste route: a Chinese IME converts consecutive ASCII keystrokes into
+// pinyin, garbling keystroke-typed text. Clipboard + cmd+v is IME-immune.
+// The previous string clipboard content is restored after the paste lands.
+func postPaste(_ text: String) -> Bool {
+  let pb = NSPasteboard.general
+  let old = pb.string(forType: .string)
+  pb.clearContents()
+  pb.setString(text, forType: .string)
+  let ok = postComboOsascript("cmd+v")
+  DispatchQueue.global().asyncAfter(deadline: .now() + 0.35) {
+    if let old = old {
+      pb.clearContents()
+      pb.setString(old, forType: .string)
+    }
+  }
+  return ok
+}
+
+func postMouse(_ type: CGEventType, _ point: CGPoint, button: CGMouseButton = .left, clickState: Int64 = 1, toPid: pid_t? = nil) {
   guard let ev = CGEvent(mouseEventSource: nil, mouseType: type, mouseCursorPosition: point, mouseButton: button) else { return }
   if type == .leftMouseDown || type == .rightMouseDown || type == .leftMouseUp || type == .rightMouseUp {
     ev.setIntegerValueField(.mouseEventClickState, value: clickState)
   }
-  ev.post(tap: .cghidEventTap)
+  // postToPid delivers to the app's own event stream WITHOUT warping the global
+  // cursor — the user's pointer never moves. Fall back to the HID tap (which
+  // warps the cursor) when no pid is given or the app ignores pid-posted events.
+  if let pid = toPid { ev.postToPid(pid) } else { ev.post(tap: .cghidEventTap) }
+}
+
+// MARK: - Cursor save / restore (global-post mode)
+
+func currentCursor() -> CGPoint? { CGEvent(source: nil)?.location }
+
+func restoreCursor(_ p: CGPoint) {
+  CGWarpMouseCursorPosition(p)
+  CGAssociateMouseAndMouseCursorPosition(1)
+  if let ev = CGEvent(mouseEventSource: nil, mouseType: .mouseMoved, mouseCursorPosition: p, mouseButton: .left) {
+    ev.post(tap: .cghidEventTap)
+  }
+}
+
+// Resolve the mouse-post route for an action. "auto" (default): postToPid when the
+// target app resolves — no cursor theft. "global": HID tap with cursor restore.
+func mouseRoute(_ params: [String: Any], _ target: AppTarget?) -> (toPid: pid_t?, restore: Bool) {
+  switch (str(params["mouse"]) ?? "auto").lowercased() {
+  case "global": return (nil, (num(params["restore"]) ?? 1) != 0)
+  case "pid": return (target?.pid, false)
+  default:
+    if let t = target { return (t.pid, false) }
+    return (nil, (num(params["restore"]) ?? 1) != 0)
+  }
 }
 
 func focusElement(_ el: AXUIElement) {
@@ -488,14 +610,37 @@ final class Engine {
         used = "id:\(id)"
         usleep(60_000)
       }
-      postType(text)
-      if (num(params["submit"]) ?? 0) == 1 { _ = postCombo("return") }
-      return ["ok": true, "verb": "type", "chars": text.count, "focus": used ?? "current focus", "elapsedMs": ms(started)]
+      let submit = (num(params["submit"]) ?? 0) == 1
+      let kbMode = (str(params["kb"]) ?? "osascript").lowercased()
+      if kbMode == "cg" {
+        let kbPid = (str(params["mouse"]) ?? "auto").lowercased() == "global" ? nil : resolveApp(params)?.pid
+        postType(text, toPid: kbPid)
+        if submit { _ = postCombo("return", toPid: kbPid) }
+        return ["ok": true, "verb": "type", "chars": text.count, "focus": used ?? "current focus",
+                "kbRoute": kbPid != nil ? "pid:\(kbPid!)" : "global", "elapsedMs": ms(started)]
+      }
+      if kbMode == "paste" {
+        let ok = postPaste(text)
+        if submit { _ = postComboOsascript("return") }
+        return ["ok": ok, "verb": "type", "chars": text.count, "focus": used ?? "current focus",
+                "kbRoute": "paste", "elapsedMs": ms(started)]
+      }
+      let ok = postTypeOsascript(text, submit: submit)
+      return ["ok": ok, "verb": "type", "chars": text.count, "focus": used ?? "current focus",
+              "kbRoute": "osascript", "elapsedMs": ms(started)]
 
     case "press":
       guard let keys = str(params["keys"]) else { return ["ok": false, "error": "keys required"] }
-      if postCombo(keys) {
-        return ["ok": true, "verb": "press", "keys": keys, "elapsedMs": ms(started)]
+      if (str(params["kb"]) ?? "osascript").lowercased() == "cg" {
+        let kbPid = (str(params["mouse"]) ?? "auto").lowercased() == "global" ? nil : resolveApp(params)?.pid
+        if postCombo(keys, toPid: kbPid) {
+          return ["ok": true, "verb": "press", "keys": keys,
+                  "kbRoute": kbPid != nil ? "pid:\(kbPid!)" : "global", "elapsedMs": ms(started)]
+        }
+        return ["ok": false, "error": "unknown key combo \"\(keys)\""]
+      }
+      if postComboOsascript(keys) {
+        return ["ok": true, "verb": "press", "keys": keys, "kbRoute": "osascript", "elapsedMs": ms(started)]
       }
       return ["ok": false, "error": "unknown key combo \"\(keys)\""]
 
@@ -516,9 +661,12 @@ final class Engine {
       } else if let x = num(params["x"]), let y = num(params["y"]) {
         point = CGPoint(x: x, y: y)
       }
-      if let point { postMouse(.mouseMoved, point) }
+      if let point { postMouse(.mouseMoved, point, toPid: target(params)?.pid) }
       if let ev = CGEvent(scrollWheelEvent2Source: nil, units: .line, wheelCount: 2, wheel1: dy, wheel2: dx, wheel3: 0) {
-        ev.post(tap: .cghidEventTap)
+        if let point { ev.location = point }
+        if let pid = target(params)?.pid, (str(params["mouse"]) ?? "auto").lowercased() != "global" {
+          ev.postToPid(pid)
+        } else { ev.post(tap: .cghidEventTap) }
       }
       return ["ok": true, "verb": "scroll", "direction": str(params["direction"]) ?? "down", "amount": amount, "elapsedMs": ms(started)]
 
@@ -531,10 +679,28 @@ final class Engine {
         points = [CGPoint(x: x1, y: y1), CGPoint(x: x2, y: y2)]
       }
       guard points.count >= 2 else { return ["ok": false, "error": "drag needs lines or x1,y1,x2,y2"] }
-      postMouse(.leftMouseDown, points[0])
-      for p in points.dropFirst() { postMouse(.leftMouseDragged, p) }
-      postMouse(.leftMouseUp, points[points.count - 1])
-      return ["ok": true, "verb": "drag", "points": points.count, "elapsedMs": ms(started)]
+      let route = mouseRoute(params, target(params))
+      let before = route.restore ? currentCursor() : nil
+      let stepMs = max(0, min(20, Int(num(params["stepMs"]) ?? 4)))
+      postMouse(.leftMouseDown, points[0], toPid: route.toPid)
+      usleep(8_000)
+      var posted = 0
+      for i in 1..<points.count {
+        let a = points[i - 1], b = points[i]
+        let dist = hypot(b.x - a.x, b.y - a.y)
+        let steps = max(2, min(48, Int(dist / 10)))
+        for s in 1...steps {
+          let t = Double(s) / Double(steps)
+          let p = CGPoint(x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t)
+          postMouse(.leftMouseDragged, p, toPid: route.toPid)
+          posted += 1
+          if stepMs > 0 { usleep(useconds_t(stepMs * 1000)) }
+        }
+      }
+      postMouse(.leftMouseUp, points[points.count - 1], toPid: route.toPid)
+      if let b = before { restoreCursor(b) }
+      return ["ok": true, "verb": "drag", "points": points.count, "interpolated": posted,
+              "mouse": route.toPid != nil ? "pid" : "global", "elapsedMs": ms(started)]
 
     case "open":
       if let url = str(params["url"]), let u = URL(string: url) {
@@ -581,24 +747,35 @@ final class Engine {
       }
       if let f = store.frames[idx], !f.isEmpty {
         let pt = CGPoint(x: f.midX, y: f.midY)
-        postMouse(.mouseMoved, pt)
+        let route = mouseRoute(params, lastTarget)
+        let before = route.restore ? currentCursor() : nil
+        postMouse(.mouseMoved, pt, toPid: route.toPid)
+        usleep(6_000)
         for c in 1...clicks {
-          postMouse(button == .right ? .rightMouseDown : .leftMouseDown, pt, button: button, clickState: Int64(c))
-          postMouse(button == .right ? .rightMouseUp : .leftMouseUp, pt, button: button, clickState: Int64(c))
+          postMouse(button == .right ? .rightMouseDown : .leftMouseDown, pt, button: button, clickState: Int64(c), toPid: route.toPid)
+          usleep(25_000)
+          postMouse(button == .right ? .rightMouseUp : .leftMouseUp, pt, button: button, clickState: Int64(c), toPid: route.toPid)
         }
-        return ["ok": true, "verb": "click", "id": id, "route": "frame", "point": [Int(pt.x), Int(pt.y)], "elapsedMs": ms(started)]
+        if let b = before { restoreCursor(b) }
+        return ["ok": true, "verb": "click", "id": id, "route": "frame", "point": [Int(pt.x), Int(pt.y)],
+                "mouse": route.toPid != nil ? "pid" : "global", "elapsedMs": ms(started)]
       }
       return ["ok": false, "error": "element \(id) has no frame and no AXPress"]
     }
 
     guard let x = num(params["x"]), let y = num(params["y"]) else { return ["ok": false, "error": "id or x,y required"] }
     let pt = CGPoint(x: x, y: y)
-    postMouse(.mouseMoved, pt)
+    let route = mouseRoute(params, target(params))
+    let before = route.restore ? currentCursor() : nil
+    postMouse(.mouseMoved, pt, toPid: route.toPid)
+    usleep(6_000)
     for c in 1...clicks {
-      postMouse(button == .right ? .rightMouseDown : .leftMouseDown, pt, button: button, clickState: Int64(c))
-      postMouse(button == .right ? .rightMouseUp : .leftMouseUp, pt, button: button, clickState: Int64(c))
+      postMouse(button == .right ? .rightMouseDown : .leftMouseDown, pt, button: button, clickState: Int64(c), toPid: route.toPid)
+      usleep(25_000)
+      postMouse(button == .right ? .rightMouseUp : .leftMouseUp, pt, button: button, clickState: Int64(c), toPid: route.toPid)
     }
-    return ["ok": true, "verb": "click", "route": "point", "elapsedMs": ms(started)]
+    if let b = before { restoreCursor(b) }
+    return ["ok": true, "verb": "click", "route": "point", "mouse": route.toPid != nil ? "pid" : "global", "elapsedMs": ms(started)]
   }
 
   func frontmostInfo() -> [String: Any] {

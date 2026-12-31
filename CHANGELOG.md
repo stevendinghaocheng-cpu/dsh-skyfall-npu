@@ -1,5 +1,26 @@
 # Changelog
 
+## 3.3.0
+
+### Desktop-control priority + keyboard routes (engine + host)
+- **New system-prompt section** `skyfall:desktop-control` (order 2990, just before the
+  CUA provider's `computer-use:dsh-cua` at 3000): states that the skyfall_* tools are
+  the preferred desktop route and documents the keyboard routes, so an agent reading
+  both sections sees Skyfall first instead of defaulting to cua_run_code.
+- **Keyboard routes on `skyfall_type` / `skyfall_press`** (`kb` param):
+  - `osascript` (default): System Events keystroke — reliable keyboard on any process
+    holding Accessibility; no spawn per key.
+  - `paste`: clipboard + cmd+v — immune to a Chinese IME that converts ASCII keystrokes
+    into pinyin; use for CJK text or any app with an active IME. Restores the previous
+    clipboard contents afterwards.
+  - `cg`: direct CGEventPost — needs Input Monitoring (kTCCServiceListenEvent) granted
+    to the responsible process; fastest, no spawn.
+- **Engine** (`SkydiveEngine.swift`): `type`/`press` accept `kb`; `postPaste` saves and
+  restores the pasteboard; the osascript route runs System Events keystroke through a
+  single persistent `osascript` process per command.
+- Verified end to end on WeChat (macOS): CJK text typed via the paste route, sent with
+  return, message bubble confirmed in the chat.
+
 ## 3.2.0
 
 ### Floating quick-ask window (client)

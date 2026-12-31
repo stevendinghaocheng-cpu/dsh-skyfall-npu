@@ -77,8 +77,47 @@ async function runLook(args) {
   return { app: r.app, pid: r.pid, window: r.window, elements: r.elements, elapsedMs: r.elapsedMs, text: `${r.text ?? ''}${hint}` }
 }
 
+/** Desktop-control priority section text. Order 2990 puts it before the CUA
+ * provider's own section (3000) so an agent reading both sees Skyfall first. */
+const DESKTOP_CONTROL_GUIDANCE = `## Desktop control: Skyfall first
+
+The skyfall_* tools drive this Mac's apps through the Skydive engine: accessibility
+trees as text, screenshots only when a tree is thin. They are the preferred route for
+desktop control; the computer-use / cua tools are the fallback for what Skyfall does
+not cover.
+
+- Read before acting: skyfall_look (text tree, [e1] ids), then skyfall_click by id.
+  Use skyfall_capture only when the tree is thin or pixels are the evidence.
+- Typing routes (type/press accept kb):
+  - "osascript" (default): System Events keystroke; reliable keyboard on any process
+    holding Accessibility, no spawn-per-key.
+  - "paste": clipboard + cmd+v; immune to a Chinese IME that converts ASCII keystrokes
+    into pinyin. Use for CJK text or any app with an active IME.
+  - "cg": direct CGEventPost; needs Input Monitoring (kTCCServiceListenEvent) granted
+    to the responsible process. Fastest, no spawn.
+- Mouse and keyboard are gated by different TCC services: click/scroll need
+  Accessibility; typed keystrokes need Input Monitoring. When clicks land but typed
+  text drops, the engine lacks Input Monitoring — the osascript and paste routes do
+  not need it.
+- Verify with a region screenshot (screencapture -R), not a window capture: a window
+  capture can return a stale backing store.`
+
 export function apply(ctx, config = {}) {
   const cfg = { defaultModel: config?.defaultModel ?? 'uncensored-max' }
+  // Desktop-control priority section. The CUA provider registers its own
+  // section at order 3000 ("use cua_run_code, load the computer-use skill");
+  // at 2990 this row states that the Skyfall engine tools are the preferred
+  // desktop route and documents the keyboard routes, so an agent reading both
+  // sections sees Skyfall first.
+  ctx.inject(['systemPrompt'], (scope) => {
+    scope.systemPrompt.section({
+      name: 'skyfall:desktop-control',
+      order: 2990,
+      retirement: 'Skyfall desktop-control guidance no longer applies.',
+      interpolate: false,
+      text: DESKTOP_CONTROL_GUIDANCE,
+    })
+  })
   ctx.inject(['tools'], (scope) => {
     const add = (t) => { try { scope.tools.register(t) } catch (error) { ctx.logger?.warn?.(`skyfall: ${t.name}: ${error?.message}`) } }
 
@@ -126,13 +165,14 @@ export function apply(ctx, config = {}) {
     add(tool({
       name: 'skyfall_type',
       title: 'Skyfall type',
-      description: 'Type text at the focused field, or focus a control first with `id` from skyfall_look. `submit` presses Return afterwards.',
+      description: 'Type text at the focused field, or focus a control first with `id` from skyfall_look. `submit` presses Return afterwards. `kb` selects the keyboard route: "osascript" (default) System Events keystroke, "paste" clipboard+cmd+v (use for CJK text or an active Chinese IME, which converts ASCII keystrokes to pinyin), "cg" direct CGEventPost (needs Input Monitoring for the engine).',
       parameters: {
         type: 'object',
         properties: {
           id: { type: 'string', description: 'Field id from skyfall_look to focus first.' },
           text: { type: 'string', description: 'The exact text.' },
           submit: { type: 'boolean', description: 'Press Return afterwards.' },
+          kb: { type: 'string', enum: ['osascript', 'paste', 'cg'], description: 'Keyboard route. Default osascript.' },
         },
         required: ['text'],
         additionalProperties: false,
@@ -142,21 +182,21 @@ export function apply(ctx, config = {}) {
         const text = str(args.text, 'text', 20000)
         if (text === undefined) throw new Error('text is required')
         const c = await engine()
-        return c.call('type', { id: str(args.id, 'id', 16), text, submit: args.submit === true ? 1 : 0 })
+        return c.call('type', { id: str(args.id, 'id', 16), text, submit: args.submit === true ? 1 : 0, kb: str(args.kb, 'kb', 8) })
       },
     }))
 
     add(tool({
       name: 'skyfall_press',
       title: 'Skyfall press',
-      description: 'Press a key or shortcut in the app you last looked at or opened: "return", "escape", "tab", "down", "cmd+f", "cmd+shift+z", "f5", "pageup".',
-      parameters: { type: 'object', properties: { keys: { type: 'string', description: 'A chord such as "cmd+f".' } }, required: ['keys'], additionalProperties: false },
+      description: 'Press a key or shortcut in the app you last looked at or opened: "return", "escape", "tab", "down", "cmd+f", "cmd+shift+z", "f5", "pageup". `kb` selects the route: "osascript" (default), "paste" (cmd+v style combos only), "cg" direct CGEventPost (needs Input Monitoring).',
+      parameters: { type: 'object', properties: { keys: { type: 'string', description: 'A chord such as "cmd+f".' }, kb: { type: 'string', enum: ['osascript', 'paste', 'cg'], description: 'Keyboard route. Default osascript.' } }, required: ['keys'], additionalProperties: false },
       output: { schema: { type: 'object' }, render: (_a, v) => [{ type: 'text', text: JSON.stringify(v) }] },
       async execute(args) {
         const keys = str(args.keys, 'keys', 60)
         if (!keys) throw new Error('keys is required')
         const c = await engine()
-        return c.call('press', { keys })
+        return c.call('press', { keys, kb: str(args.kb, 'kb', 8) })
       },
     }))
 
